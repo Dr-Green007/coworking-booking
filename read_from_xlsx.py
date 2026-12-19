@@ -194,6 +194,7 @@ def importing():
                         pd.to_datetime(row["Время окончания"]).time(),
                     ),
                     "duration": duration,
+                    "total_price": Decimal(str(row["Итоговая стоимость (руб.)"])),
                 },
             )
             bookings_by_number[booking_number] = booking

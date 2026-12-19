@@ -21,6 +21,7 @@ class User(Base):
     phone = Column(Text,nullable=False)
     registered_at = Column(DateTime,default=datetime.now)
     company_status = Column(Text,nullable=True)
+    role = relationship("Role")
 class Booking(Base):
     __tablename__ = "Booking"
     booking_id = Column(Integer,primary_key=True,autoincrement=True)
@@ -34,6 +35,10 @@ class Booking(Base):
     start_time = Column(DateTime,nullable=False)
     end_time = Column(DateTime,nullable=False)
     duration = Column(Numeric(10,2),nullable=False)
+    total_price = Column(Numeric(12, 2), nullable=False, default=0)
+    space = relationship("Space")
+    status = relationship("BookingStatus")
+    client = relationship("User", foreign_keys=[client_id])
 class Review(Base):
     __tablename__ = "Review"
     review_id = Column(Integer,primary_key=True,autoincrement=True)
@@ -43,6 +48,8 @@ class Review(Base):
     rating = Column(Integer,nullable=False)
     comment = Column(Text,nullable=True)
     published_at = Column(DateTime,default=datetime.now)
+    space = relationship("Space")
+    author = relationship("User", foreign_keys=[author_id])
 class Tariff(Base):
     __tablename__ = "Tariff"
     tariff_id = Column(Integer,primary_key=True,autoincrement=True)
@@ -70,6 +77,10 @@ class Space(Base):
     capacity = Column(Integer,nullable=False)
     description = Column(Text,nullable=True)
     photo_url = Column(Text,nullable=True)
+    location = relationship("Location")
+    space_type = relationship("SpaceType")
+    tariff = relationship("Tariff")
+    amenities = relationship("Amenity", secondary="SpaceAmenities")
 class BookingStatus(Base):
     __tablename__ = "BookingStatus"
     status_id = Column(Integer,primary_key=True,autoincrement=True)
