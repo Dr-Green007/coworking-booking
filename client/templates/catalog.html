@@ -1,1 +1,52 @@
-﻿<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Каталог</title></head><body><h1>Каталог (заглушка)</h1></body></html>
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Каталог — CoworkHub</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/catalog" class="logo">CoworkHub</a>
+    <nav>
+      <a href="/catalog">Каталог</a>
+      {% if user %}
+        <a href="/profile">Мои брони</a>
+        <span class="badge">{{ user.role.role_name if user.role else 'клиент' }}</span>
+        <span>{{ user.full_name }}</span>
+        <a href="/logout" class="logout">⏻</a>
+      {% else %}
+        <span class="badge">Гость</span>
+        <a href="/login">Войти</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main class="container">
+    <h1>Каталог помещений</h1>
+
+    <div class="filters">
+      <input type="text" id="search" placeholder="Поиск по названию или описанию...">
+      <select id="type">
+        <option value="">Все типы</option>
+        {% for t in types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+      </select>
+      <select id="amenity">
+        <option value="">Любые удобства</option>
+        {% for a in amenities %}<option value="{{ a }}">{{ a }}</option>{% endfor %}
+      </select>
+      <select id="sort">
+        <option value="name">По названию</option>
+        <option value="price_asc">Сначала дешевле</option>
+        <option value="price_desc">Сначала дороже</option>
+        <option value="capacity">По вместимости</option>
+      </select>
+    </div>
+
+    <div id="cards" class="cards"></div>
+  </main>
+
+  <script src="/static/js/app.js"></script>
+  <script>initCatalog();</script>
+</body>
+</html>
