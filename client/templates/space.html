@@ -1,1 +1,34 @@
-﻿<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Место</title></head><body><h1>Место (заглушка)</h1></body></html>
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Рабочее место — CoworkHub</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/catalog" class="logo">CoworkHub</a>
+    <nav>
+      <a href="/catalog">Каталог</a>
+      {% if user %}<a href="/profile">Мои брони</a>{% endif %}
+    </nav>
+  </header>
+
+  <main class="container" id="space-view" data-id="{{ space_id }}">
+    <a href="/catalog">← Назад в каталог</a>
+    <div id="space-content"></div>
+
+    <section id="booking-section" class="card" hidden>
+      <h2>Забронировать</h2>
+      <label>Начало</label><input type="datetime-local" id="start">
+      <label>Окончание</label><input type="datetime-local" id="end">
+      <p id="price-preview"></p>
+      <button class="btn-primary" id="book-btn">Забронировать</button>
+      <p id="book-result"></p>
+    </section>
+  </main>
+
+  <script src="/static/js/app.js"></script>
+  <script>initSpace();</script>
+</body>
+</html>
