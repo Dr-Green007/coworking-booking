@@ -1,0 +1,127 @@
+:root {
+  --bg: #fdf3dc;
+  --card-bg: #ffffff;
+  --text: #1f2a44;
+  --muted: #6b7280;
+  --accent: #0f7a6b;
+  --accent-hover: #0c5f54;
+  --border: #e5e7eb;
+  --error: #c0392b;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+.auth-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+.auth-card {
+  background: var(--card-bg);
+  border-radius: 16px;
+  padding: 36px;
+  width: 100%;
+  max-width: 460px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.06);
+}
+.auth-card h1 { font-size: 26px; margin-bottom: 24px; color: #0b2b4a; }
+
+label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 6px; }
+input, select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+  background: #fff;
+  color: var(--text);
+}
+input:focus, select:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+
+.btn-primary, .btn-secondary {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  border: none;
+  text-align: center;
+  text-decoration: none;
+  margin-top: 18px;
+  transition: background .15s;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-secondary { background: #fff; color: var(--text); border: 1px solid var(--border); }
+
+.error { color: var(--error); font-size: 13px; margin-top: 8px; }
+.register-block { margin-top: 18px; }
+.register-block summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 32px; background: var(--bg);
+  border-bottom: 1px solid rgba(0,0,0,.06);
+}
+.logo { font-weight: 800; font-size: 20px; text-decoration: none; color: var(--text); }
+.topbar nav { display: flex; align-items: center; gap: 16px; }
+.topbar nav a { text-decoration: none; color: var(--text); font-size: 14px; }
+.badge {
+  background: #cfe9e4; color: var(--accent);
+  padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+}
+.logout { font-size: 18px; }
+
+.container { max-width: 1200px; margin: 24px auto; padding: 0 24px; }
+h1 { margin-bottom: 18px; color: #0b2b4a; }
+
+.filters {
+  display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px;
+}
+.filters input, .filters select { width: auto; flex: 1; min-width: 180px; }
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+.card {
+  background: var(--card-bg);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.05);
+  margin-bottom: 20px;
+}
+.space-card { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.space-card img { width: 100%; height: 170px; object-fit: cover; }
+.space-card .body { padding: 16px; }
+.space-card h3 { font-size: 17px; margin-bottom: 6px; }
+.space-card .meta { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.space-card .price { font-weight: 700; color: var(--accent); margin-top: 8px; }
+.space-card a { margin-top: 10px; display: inline-block; }
+
+.profile-layout { display: grid; grid-template-columns: 220px 1fr; gap: 24px; }
+.sidebar { display: flex; flex-direction: column; gap: 6px; }
+.sidebar a {
+  padding: 10px 14px; border-radius: 10px; text-decoration: none;
+  color: var(--text); font-size: 14px;
+}
+.sidebar a.active, .sidebar a:hover { background: var(--card-bg); }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+.booking-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 0; border-bottom: 1px solid var(--border);
+}
+.booking-row .status { font-size: 12px; padding: 3px 8px; border-radius: 6px; background: #eef; }
+.booking-row .status.cancelled { background: #fde2e2; color: var(--error); }
