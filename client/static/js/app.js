@@ -1,3 +1,55 @@
+// токен
+async function registerUser() {
+    const result = await window.pywebview.api.register(
+        document.getElementById("reg_login").value,
+        document.getElementById("reg_email").value,
+        document.getElementById("reg_password").value,
+        document.getElementById("reg_name").value
+    );
+
+    showResult(result);
+}
+
+async function loginUser() {
+    const result = await window.pywebview.api.login(
+        document.getElementById("login").value,
+        document.getElementById("password").value
+    );
+
+    showResult(result);
+}
+
+async function checkSession() {
+    const result = await window.pywebview.api.check_session();
+
+    if (result.ok) {
+        document.getElementById("account").textContent =
+            "Вы вошли как: " + result.user.full_name;
+    } else {
+        document.getElementById("account").textContent =
+            "Вы не авторизованы";
+    }
+}
+
+async function logoutUser() {
+    const result = await window.pywebview.api.logout();
+
+    showResult(result);
+
+    document.getElementById("account").textContent =
+        "Вы не авторизованы";
+}
+
+function showResult(result) {
+    document.getElementById("message").textContent =
+        result.message || "Неизвестный результат";
+
+    if (result.ok) {
+        checkSession();
+    }
+}
+
+window.addEventListener("pywebviewready", checkSession);
 //КАТАЛОГ
 async function initCatalog() {
   const cards = document.getElementById('cards');

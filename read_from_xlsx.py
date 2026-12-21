@@ -1,6 +1,7 @@
 # здесь читает данные из xlsx и импортирует в базу данных.
 from datetime import datetime
 from decimal import Decimal
+from pathlib import Path
 
 import pandas as pd
 from sqlalchemy.orm import *
@@ -50,10 +51,11 @@ def parse_booking_tariff(value):
 
 
 def importing():
-    bookings = pd.read_excel("Coworking_Bookings_import.xlsx")
-    reviews = pd.read_excel("Coworking_Reviews_import.xlsx")
-    users = pd.read_excel("Coworking_Users_import.xlsx")
-    spaces = pd.read_excel("Coworking_Spaces_import.xlsx")
+    workbook_dir = Path(__file__).resolve().parent
+    bookings = pd.read_excel(workbook_dir / "Coworking_Bookings_import.xlsx")
+    reviews = pd.read_excel(workbook_dir / "Coworking_Reviews_import.xlsx")
+    users = pd.read_excel(workbook_dir / "Coworking_Users_import.xlsx")
+    spaces = pd.read_excel(workbook_dir / "Coworking_Spaces_import.xlsx")
 
     with Session(engine) as db, db.begin():
         users_by_login = {}

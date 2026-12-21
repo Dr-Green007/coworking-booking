@@ -1,7 +1,11 @@
 # server.py — REST API + раздача HTML-клиента
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+import hashlib
+import secrets
 from pathlib import Path
+from typing import Optional
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request, Form, HTTPException, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -12,7 +16,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from db import (
-    engine, User, Role, Space, SpaceType, Location, Tariff, Amenity,
+    engine, User, Role, AuthToken, Space, SpaceType, Location, Tariff, Amenity,
     SpaceAmenity, Booking, BookingStatus, Review,
 )
 import schemas
@@ -33,11 +37,69 @@ def get_db():
         yield db
 
 
-def current_user(request: Request, db: Session = Depends(get_db)):
-    uid = request.cookies.get("uid")
-    if not uid:
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def resolve_space_photo(photo_url: Optional[str]) -> Optional[str]:
+    if not photo_url:
+        return photo_url
+
+    image_name = Path(urlsplit(photo_url).path).stem
+    local_image = BASE_DIR / "client" / "static" / "img" / f"{image_name}.png"
+    if local_image.is_file():
+        return f"/static/img/{local_image.name}"
+    return photo_url
+
+
+def create_auth_token(db: Session, user_id: int) -> str:
+    token = secrets.token_urlsafe(32)
+    db.add(AuthToken(
+        user_id=user_id,
+        token=hash_token(token),
+        expires_at=utc_now() + timedelta(days=30),
+    ))
+    return token
+
+
+def get_auth_token(db: Session, token: str):
+    token_record = db.query(AuthToken).filter_by(
+        token=hash_token(token)
+    ).first()
+    if not token_record or token_record.expires_at <= utc_now():
         return None
-    return db.get(User, int(uid))
+    return token_record
+
+
+def revoke_auth_token(db: Session, token: str) -> None:
+    token_record = get_auth_token(db, token)
+    if token_record:
+        token_record.expires_at = utc_now()
+        db.commit()
+
+
+def current_user(request: Request, db: Session = Depends(get_db)):
+    token = request.cookies.get("auth_token")
+    if not token:
+        return None
+    token_record = get_auth_token(db, token)
+    if not token_record:
+        return None
+    return db.get(User, token_record.user_id)
+
+
+def set_auth_cookie(response: RedirectResponse, token: str) -> None:
+    response.set_cookie(
+        "auth_token",
+        token,
+        max_age=30 * 24 * 60 * 60,
+        httponly=True,
+        samesite="lax",
+    )
 
 
 # СТРАНИЦЫ 
@@ -68,8 +130,10 @@ def login(
         return templates.TemplateResponse(
             request, "login.html", {"error": "Неверный логин или пароль"}, status_code=400
         )
+    token = create_auth_token(db, user.user_id)
+    db.commit()
     resp = RedirectResponse("/catalog", status_code=303)
-    resp.set_cookie("uid", str(user.user_id), httponly=True, samesite="lax")
+    set_auth_cookie(resp, token)
     return resp
 
 
@@ -110,23 +174,31 @@ def register(
         company_status=company or None,
     )
     db.add(user)
+    db.flush()
+    token = create_auth_token(db, user.user_id)
     db.commit()
     resp = RedirectResponse("/catalog", status_code=303)
-    resp.set_cookie("uid", str(user.user_id), httponly=True, samesite="lax")
+    set_auth_cookie(resp, token)
     return resp
 
 
 @app.get("/guest", tags=["auth"], summary="Войти как гость")
-def guest():
+def guest(request: Request, db: Session = Depends(get_db)):
+    token = request.cookies.get("auth_token")
+    if token:
+        revoke_auth_token(db, token)
     resp = RedirectResponse("/catalog", status_code=303)
-    resp.delete_cookie("uid")
+    resp.delete_cookie("auth_token")
     return resp
 
 
 @app.get("/logout", tags=["auth"], summary="Выйти")
-def logout():
+def logout(request: Request, db: Session = Depends(get_db)):
+    token = request.cookies.get("auth_token")
+    if token:
+        revoke_auth_token(db, token)
     resp = RedirectResponse("/login", status_code=303)
-    resp.delete_cookie("uid")
+    resp.delete_cookie("auth_token")
     return resp
 
 
@@ -186,7 +258,7 @@ def api_spaces(
             type=s.space_type.type_name,
             location=s.location.location_name,
             capacity=s.capacity,
-            photo=s.photo_url,
+            photo=resolve_space_photo(s.photo_url),
             tariff_name=s.tariff.tariff_name,
             rate=float(s.tariff.rate),
             billing=s.tariff.billing_name,
@@ -246,7 +318,7 @@ def api_space(space_id: int, db: Session = Depends(get_db)):
         space_id=s.space_id,
         name=s.space_name,
         description=s.description,
-        photo=s.photo_url,
+        photo=resolve_space_photo(s.photo_url),
         floor=s.floor_zone,
         capacity=s.capacity,
         location=s.location.location_name,

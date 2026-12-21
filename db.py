@@ -1,8 +1,11 @@
 # работа бд
 from datetime import datetime
+from pathlib import Path
 from sqlalchemy import *
 from sqlalchemy.orm import *
-engine = create_engine("sqlite:///coworking.db")
+engine = create_engine(
+    f"sqlite:///{(Path(__file__).resolve().parent / 'coworking.db').as_posix()}" # в один момент оно почему то не стало добавлять записи в одной папке, а в предыдущей, поэтому добавил чтобы точно внутри проекта создавалась
+)
 class Base(DeclarativeBase):pass
 
 # работа с таблицей пользователей
@@ -97,7 +100,13 @@ class SpaceAmenity(Base):
     __tablename__ = "SpaceAmenities"
     space_id = Column(Integer,ForeignKey("CoworkingSpaces.space_id"),primary_key=True)
     amenity_id = Column(Integer,ForeignKey("Amenities.amenity_id"),primary_key=True)
-
+class AuthToken(Base):
+    __tablename__ = "AuthTokens"
+    token_id = Column(Integer,primary_key=True,autoincrement=True)
+    user_id = Column(Integer,ForeignKey("Users.user_id"))
+    token = Column(Text,nullable=False,unique=True)
+    created_at = Column(DateTime,default=datetime.now)
+    expires_at = Column(DateTime,nullable=False)
 Base.metadata.create_all(bind=engine)
 
 with Session(autoflush=True,bind=engine) as db:
