@@ -125,3 +125,190 @@ h1 { margin-bottom: 18px; color: #0b2b4a; }
 }
 .booking-row .status { font-size: 12px; padding: 3px 8px; border-radius: 6px; background: #eef; }
 .booking-row .status.cancelled { background: #fde2e2; color: var(--error); }
+
+/* Новый макет: страница места */
+.space-layout {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 24px;
+  align-items: start;
+}
+.space-main img {
+  width: 100%;
+  border-radius: 16px;
+  max-height: 420px;
+  object-fit: cover;
+}
+.space-side {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.05);
+}
+.space-side .type-tag {
+  display: inline-block;
+  background: #d9f0ec;
+  color: var(--accent);
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.space-side .rating { color: #f59e0b; font-size: 14px; margin-bottom: 8px; }
+.space-side .price-big { font-size: 32px; font-weight: 800; margin: 10px 0; }
+.space-side .price-big span { font-size: 16px; font-weight: 600; color: var(--muted); }
+.space-side .info-line { font-size: 14px; color: var(--muted); margin: 10px 0; }
+.space-side .btn-primary, .space-side .btn-secondary { margin-top: 12px; }
+
+.about-box {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  margin-top: 20px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.05);
+}
+.about-box h2 { margin-bottom: 10px; }
+.amenity-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.amenity-chips span {
+  background: #eef4ff;
+  color: #334155;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+/* Календарь / слоты*/
+.calendar {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.05);
+}
+.calendar-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.calendar-grid .dow { font-size: 12px; color: var(--muted); text-align: center; padding: 6px 0; }
+.calendar-day {
+  border: none;
+  background: #f6f7fb;
+  border-radius: 8px;
+  padding: 12px 0;
+  text-align: center;
+  cursor: pointer;
+  font-size: 14px;
+}
+.calendar-day.selected { background: var(--accent); color: #fff; font-weight: 700; }
+.calendar-day.disabled { color: #cbd5e1; cursor: default; background: #fafafa; }
+
+.slots-box {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.05);
+}
+.slots { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.slot {
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #fff;
+  cursor: pointer;
+  font-size: 14px;
+}
+.slot.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
+.slot.busy { background: #f1f5f9; color: #cbd5e1; cursor: not-allowed; text-decoration: line-through; }
+
+/*Корзина / успех */
+.cart-layout { display: grid; grid-template-columns: 1fr 360px; gap: 24px; align-items: start; }
+.summary-card {
+  background: #fff; border-radius: 16px; padding: 24px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.05);
+}
+.summary-row { display: flex; justify-content: space-between; margin: 8px 0; }
+.summary-total { font-size: 24px; font-weight: 800; }
+
+.success-card {
+  max-width: 520px; margin: 60px auto; background: #fff;
+  border-radius: 20px; padding: 32px; text-align: center;
+  box-shadow: 0 6px 24px rgba(0,0,0,.06);
+}
+.success-icon {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: #d9f0ec; color: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; margin: 0 auto 16px;
+}
+
+/*Таблица броней*/
+.bookings-table {
+  width: 100%; border-collapse: collapse; background: #fff;
+  border-radius: 14px; overflow: hidden;
+  box-shadow: 0 4px 14px rgba(0,0,0,.05);
+}
+.bookings-table th, .bookings-table td {
+  padding: 14px 16px; text-align: left; font-size: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.bookings-table th { color: var(--muted); font-weight: 600; background: #f8fafc; }
+.status-pill {
+  display: inline-block; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+}
+.status-pill.confirmed { background: #d9f0ec; color: #0f7a6b; }
+.status-pill.waiting { background: #fff4d6; color: #8a5a00; }
+.status-pill.done { background: #e8ecf5; color: #475569; }
+.status-pill.cancelled { background: #fde2e2; color: #b91c1c; }
+
+/*ЛК*/
+.lk-sidebar { background: #e5e7eb; padding: 24px 16px; border-radius: 0; }
+.lk-sidebar .lk-title { font-size: 12px; color: #64748b; margin-bottom: 16px; text-transform: uppercase; }
+.lk-sidebar a {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px; border-radius: 10px; text-decoration: none;
+  color: var(--text); font-size: 14px; margin-bottom: 6px;
+}
+.lk-sidebar a.active { background: #d9f0ec; color: var(--accent); font-weight: 600; }
+
+/*Сайдбар ЛК: прижат к левому краю, одинаковая высота */
+.lk-layout,
+.profile-layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 24px;
+  align-items: stretch;
+  max-width: none;
+  margin: 0;
+  padding: 0 24px 0 0;
+}
+
+.lk-sidebar {
+  background: #e5e7eb;
+  padding: 24px 16px;
+  min-height: calc(100vh - 60px);
+  align-self: stretch;
+  box-sizing: border-box;
+}
+
+.profile-layout > section,
+.lk-layout > section {
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 0 0 40px 0;
+}
+
+.topbar nav a.user-link {
+  text-decoration: none;
+  color: var(--text);
+  font-weight: 500;
+}
+.topbar nav a.user-link:hover {
+  color: var(--accent);
+}
+.topbar nav a.cart-link {
+  text-decoration: none;
+  font-size: 16px;
+}

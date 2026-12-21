@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Мои бронирования — CoworkHub</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/catalog" class="logo">CoworkHub</a>
+    <nav>
+      <a href="/catalog">Каталог</a>
+      <a href="/my-bookings">Мои брони</a>
+      {% if user %}
+        <span class="badge">{{ user.role.role_name if user.role else 'клиент' }}</span>
+        <a href="/cart" class="cart-link">🛒</a>
+        <a href="/profile" class="user-link">{{ user.full_name }}</a>
+        <a href="/logout" class="logout">⏻</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main class="container profile-layout">
+    <aside class="lk-sidebar">
+      <div class="lk-title">Личный кабинет</div>
+      <a href="/profile">Профиль</a>
+      <a class="active" href="/my-bookings">Мои бронирования</a>
+      <a href="/catalog">Каталог</a>
+      <a href="/logout">Выйти</a>
+    </aside>
+
+    <section>
+      <h1>Мои бронирования</h1>
+
+      <table class="bookings-table">
+        <thead>
+          <tr>
+            <th>Номер</th>
+            <th>Место / локация</th>
+            <th>Дата и время</th>
+            <th>Сумма</th>
+            <th>Статус</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="bookings-tbody">
+          <tr><td colspan="6">Загрузка...</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="/static/js/app.js"></script>
+  <script>initMyBookings();</script>
+</body>
+</html>

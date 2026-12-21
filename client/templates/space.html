@@ -10,22 +10,22 @@
     <a href="/catalog" class="logo">CoworkHub</a>
     <nav>
       <a href="/catalog">Каталог</a>
-      {% if user %}<a href="/profile">Мои брони</a>{% endif %}
+      <a href="/my-bookings">Мои брони</a>
+      {% if user %}
+        <span class="badge">{{ user.role.role_name if user.role else 'клиент' }}</span>
+        <a href="/cart" class="cart-link">🛒</a>
+        <a href="/profile" class="user-link">{{ user.full_name }}</a>
+        <a href="/logout" class="logout">⏻</a>
+      {% else %}
+        <span class="badge">Гость</span>
+        <a href="/login">Войти</a>
+      {% endif %}
     </nav>
   </header>
 
   <main class="container" id="space-view" data-id="{{ space_id }}">
     <a href="/catalog">← Назад в каталог</a>
     <div id="space-content"></div>
-
-    <section id="booking-section" class="card" hidden>
-      <h2>Забронировать</h2>
-      <label>Начало</label><input type="datetime-local" id="start">
-      <label>Окончание</label><input type="datetime-local" id="end">
-      <p id="price-preview"></p>
-      <button class="btn-primary" id="book-btn">Забронировать</button>
-      <p id="book-result"></p>
-    </section>
   </main>
 
   <script src="/static/js/app.js"></script>

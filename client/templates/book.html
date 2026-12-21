@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Выбор даты и времени — CoworkHub</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/catalog" class="logo">CoworkHub</a>
+    <nav>
+      <a href="/catalog">Каталог</a>
+      <a href="/my-bookings">Мои брони</a>
+      {% if user %}
+        <span class="badge">{{ user.role.role_name if user.role else 'клиент' }}</span>
+        <a href="/cart" class="cart-link">🛒</a>
+        <a href="/profile" class="user-link">{{ user.full_name }}</a>
+        <a href="/logout" class="logout">⏻</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main class="container" id="book-view" data-id="{{ space_id }}">
+    <h1>Выберите дату и время</h1>
+
+    <div class="cart-layout">
+      <div class="calendar">
+        <div class="calendar-head">
+          <h2 id="month-title"></h2>
+          <div>
+            <button id="prev-month">‹</button>
+            <button id="next-month">›</button>
+          </div>
+        </div>
+        <div class="calendar-grid" id="calendar-grid"></div>
+      </div>
+
+      <div class="slots-box" id="slots-box">
+        <p>Выберите дату</p>
+      </div>
+    </div>
+
+    <div class="summary-card" style="margin-top:20px">
+      <div class="summary-row">
+        <span>Итого</span>
+        <span class="summary-total" id="summary-total">0 ₽</span>
+      </div>
+      <p id="booking-summary" style="color:var(--muted);font-size:14px"></p>
+      <button class="btn-primary" id="confirm-btn" disabled>Добавить в корзину</button>
+    </div>
+  </main>
+
+  <script src="/static/js/app.js"></script>
+  <script>initBookPage();</script>
+</body>
+</html>

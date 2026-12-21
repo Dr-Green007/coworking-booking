@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Корзина бронирования — CoworkHub</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/catalog" class="logo">CoworkHub</a>
+    <nav>
+      <a href="/catalog">Каталог</a>
+      <a href="/my-bookings">Мои брони</a>
+      {% if user %}
+        <span class="badge">{{ user.role.role_name if user.role else 'клиент' }}</span>
+        <a href="/cart" class="cart-link">🛒</a>
+        <a href="/profile" class="user-link">{{ user.full_name }}</a>
+        <a href="/logout" class="logout">⏻</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main class="container">
+    <h1>Корзина бронирований</h1>
+
+    <div class="cart-layout">
+      <div id="cart-body"></div>
+
+      <div class="summary-card">
+        <h2>Ваше бронирование</h2>
+        <div class="summary-row">
+          <span>Итого</span>
+          <span class="summary-total" id="cart-total">0 ₽</span>
+        </div>
+        <button class="btn-primary" id="confirm-booking">Подтвердить бронирование</button>
+        <p style="font-size:13px;color:var(--muted);margin-top:10px">Оплата на стойке администратора.</p>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/js/app.js"></script>
+  <script>initCart();</script>
+</body>
+</html>

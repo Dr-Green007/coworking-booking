@@ -48,20 +48,32 @@ async function initSpace() {
   if (!res.ok) { view.innerHTML = '<p>Не найдено</p>'; return; }
   const s = await res.json();
 
+  const stars = s.avg_rating ? '★'.repeat(Math.round(s.avg_rating)) : '';
   document.getElementById('space-content').innerHTML = `
-    <div class="card">
-      <img src="${s.photo || ''}" style="width:100%;max-height:360px;object-fit:cover;border-radius:12px;">
-      <h1 style="margin-top:16px">${s.name}</h1>
-      <p>${s.description || ''}</p>
-      <p><b>Локация:</b> ${s.location}, ${s.address}</p>
-      <p><b>Метро:</b> ${s.metro || '—'} · <b>Этаж/зона:</b> ${s.floor}</p>
-      <p><b>Вместимость:</b> ${s.capacity} чел.</p>
-      <p><b>Тариф:</b> ${s.tariff.name} — ${s.tariff.rate} ₽ ${s.tariff.billing}</p>
-      <p><b>Удобства:</b> ${s.amenities.join(', ')}</p>
-      <p><b>Рейтинг:</b> ${s.avg_rating ? s.avg_rating + ' ★' : 'нет отзывов'}</p>
+    <h1>${s.name}</h1>
+    <div class="space-layout">
+      <div class="space-main">
+        <img src="${s.photo || ''}" alt="${s.name}">
+        <div class="about-box">
+          <h2>О пространстве</h2>
+          <p>${s.description || ''}</p>
+          <div class="amenity-chips">
+            ${s.amenities.map(a => `<span>${a}</span>`).join('')}
+          </div>
+        </div>
+      </div>
+      <aside class="space-side">
+        <span class="type-tag">${s.type || s.floor}</span>
+        <div class="rating">${stars} ${s.avg_rating || ''}</div>
+        <div class="price-big">${s.tariff.rate} ₽ <span>/ ${s.tariff.billing}</span></div>
+        <div class="info-line">${s.location}, ${s.address}</div>
+        <div class="info-line">${s.metro || ''}</div>
+        <a href="/space/${s.space_id}/book" class="btn-primary">Выбрать дату и время</a>
+        <a href="/catalog" class="btn-secondary">Вернуться в каталог</a>
+      </aside>
     </div>
 
-    <div class="card">
+    <div class="about-box">
       <h2>Отзывы</h2>
       ${s.reviews.length ? s.reviews.map(r => `
         <div class="booking-row">
@@ -69,40 +81,6 @@ async function initSpace() {
           <div class="status">${r.date}</div>
         </div>`).join('') : '<p>Отзывов пока нет.</p>'}
     </div>`;
-
-  const section = document.getElementById('booking-section');
-  section.hidden = false;
-
-  const start = document.getElementById('start');
-  const end = document.getElementById('end');
-  const preview = document.getElementById('price-preview');
-
-  function calc() {
-    if (!start.value || !end.value) return;
-    const hours = (new Date(end.value) - new Date(start.value)) / 3600000;
-    if (hours <= 0) { preview.textContent = 'Некорректный интервал'; return; }
-    const amount = s.tariff.billing === 'руб/день' ? s.tariff.rate : hours * s.tariff.rate;
-    preview.textContent = `Итого: ${amount.toFixed(2)} ₽ (${hours.toFixed(1)} ч)`;
-  }
-  start.addEventListener('input', calc);
-  end.addEventListener('input', calc);
-
-  document.getElementById('book-btn').addEventListener('click', async () => {
-    if (!start.value || !end.value) return;
-    const r = await fetch('/api/book', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        space_id: parseInt(id),
-        start: start.value,
-        end: end.value,
-      }),
-    });
-    const data = await r.json();
-    document.getElementById('book-result').textContent =
-      r.ok ? `Бронь создана: ${data.booking_number} на сумму ${data.total} ₽`
-           : `Ошибка: ${data.detail || 'не удалось забронировать'}`;
-  });
 }
 
 // ЛК
@@ -141,4 +119,234 @@ async function cancelBooking(id) {
   if (!confirm('Отменить бронь?')) return;
   const r = await fetch('/api/cancel/' + id, { method: 'POST' });
   if (r.ok) location.reload();
+}
+
+// BOOK: выбор даты/времени 
+async function initBookPage() {
+  const spaceId = document.getElementById('book-view').dataset.id;
+  const grid = document.getElementById('calendar-grid');
+  const monthTitle = document.getElementById('month-title');
+  const slotsBox = document.getElementById('slots-box');
+  const summary = document.getElementById('booking-summary');
+  const totalEl = document.getElementById('summary-total');
+  const confirmBtn = document.getElementById('confirm-btn');
+
+  let current = new Date();
+  let selectedDate = null;
+  let selectedHours = [];
+
+  const spaceRes = await fetch('/api/space/' + spaceId);
+  const space = await spaceRes.json();
+  const rate = space.tariff.rate;
+  const billing = space.tariff.billing;
+
+  async function renderCalendar() {
+    const year = current.getFullYear();
+    const month = current.getMonth();
+    monthTitle.textContent = current.toLocaleString('ru-RU', { month: 'long', year: 'numeric' });
+    grid.innerHTML = '';
+
+    ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach(d => {
+      const el = document.createElement('div');
+      el.className = 'dow';
+      el.textContent = d;
+      grid.appendChild(el);
+    });
+
+    const first = new Date(year, month, 1);
+    const startDow = (first.getDay() + 6) % 7;
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const today = new Date(); today.setHours(0,0,0,0);
+
+    for (let i = 0; i < startDow; i++) {
+      grid.appendChild(document.createElement('div'));
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateObj = new Date(year, month, d);
+      const el = document.createElement('button');
+      el.className = 'calendar-day';
+      el.textContent = d;
+      if (dateObj < today) { el.classList.add('disabled'); el.disabled = true; }
+      if (selectedDate && dateObj.toDateString() === selectedDate.toDateString()) {
+        el.classList.add('selected');
+      }
+      el.onclick = () => {
+        selectedDate = dateObj;
+        selectedHours = [];
+        renderCalendar();
+        loadSlots();
+      };
+      grid.appendChild(el);
+    }
+  }
+
+  async function loadSlots() {
+    if (!selectedDate) { slotsBox.innerHTML = '<p>Выберите дату</p>'; return; }
+    const iso = selectedDate.toISOString().slice(0, 10);
+    const res = await fetch(`/api/space/${spaceId}/slots?date=${iso}`);
+    const data = await res.json();
+
+    slotsBox.innerHTML = '';
+    const title = document.createElement('h3');
+    title.textContent = selectedDate.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+    slotsBox.appendChild(title);
+
+    const list = document.createElement('div');
+    list.className = 'slots';
+    slotsBox.appendChild(list);
+
+    for (let h = 9; h < 21; h++) {
+      const start = new Date(selectedDate); start.setHours(h, 0, 0, 0);
+      const end = new Date(selectedDate); end.setHours(h + 1, 0, 0, 0);
+      const busy = data.busy.some(b => {
+        const bs = new Date(b.start), be = new Date(b.end);
+        return start < be && end > bs;
+      });
+      const btn = document.createElement('button');
+      btn.className = 'slot' + (busy ? ' busy' : '');
+      btn.textContent = `${String(h).padStart(2,'0')}:00`;
+      btn.disabled = busy;
+      if (selectedHours.includes(h)) btn.classList.add('selected');
+      btn.onclick = () => {
+        if (selectedHours.includes(h)) selectedHours = selectedHours.filter(x => x !== h);
+        else selectedHours.push(h);
+        selectedHours.sort((a,b)=>a-b);
+        loadSlots();
+      };
+      list.appendChild(btn);
+    }
+    updateSummary();
+  }
+
+  function updateSummary() {
+    if (!selectedDate || !selectedHours.length) {
+      summary.textContent = '';
+      totalEl.textContent = '0 ₽';
+      confirmBtn.disabled = true;
+      return;
+    }
+    const first = Math.min(...selectedHours);
+    const last = Math.max(...selectedHours) + 1;
+    const hours = last - first;
+    const total = billing === 'руб/день' ? rate : hours * rate;
+    summary.textContent = `${selectedDate.toLocaleDateString('ru-RU')} ${String(first).padStart(2,'0')}:00–${String(last).padStart(2,'0')}:00 · ${hours} ч`;
+    totalEl.textContent = `${total} ₽`;
+    confirmBtn.disabled = false;
+    confirmBtn.onclick = () => {
+      const start = new Date(selectedDate); start.setHours(first, 0, 0, 0);
+      const end = new Date(selectedDate); end.setHours(last, 0, 0, 0);
+      sessionStorage.setItem('cart', JSON.stringify({
+        space_id: parseInt(spaceId),
+        space_name: space.name,
+        location: space.location,
+        rate,
+        billing,
+        start: start.toISOString(),
+        end: end.toISOString(),
+        hours,
+        total,
+      }));
+      window.location = '/cart';
+    };
+  }
+
+  document.getElementById('prev-month').onclick = () => { current.setMonth(current.getMonth() - 1); renderCalendar(); };
+  document.getElementById('next-month').onclick = () => { current.setMonth(current.getMonth() + 1); renderCalendar(); };
+
+  await renderCalendar();
+  await loadSlots();
+}
+
+// CART
+async function initCart() {
+  const raw = sessionStorage.getItem('cart');
+  const body = document.getElementById('cart-body');
+  const totalEl = document.getElementById('cart-total');
+  if (!raw) {
+    body.innerHTML = '<div class="card"><p>Корзина пуста.</p><a href="/catalog" class="btn-primary">В каталог</a></div>';
+    document.getElementById('confirm-booking').disabled = true;
+    return;
+  }
+  const c = JSON.parse(raw);
+  body.innerHTML = `
+    <div class="card">
+      <div class="booking-row">
+        <div>
+          <b>${c.space_name}</b><br>
+          <span class="meta">${c.location}</span>
+        </div>
+        <button onclick="clearCart()">Удалить</button>
+      </div>
+      <div class="booking-row">
+        <div>${new Date(c.start).toLocaleString('ru-RU')} — ${new Date(c.end).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'})} · ${c.hours} ч</div>
+        <div>${c.rate} ₽ / ч</div>
+      </div>
+    </div>`;
+  totalEl.textContent = c.total + ' ₽';
+
+  document.getElementById('confirm-booking').onclick = async () => {
+    const res = await fetch('/api/book', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ space_id: c.space_id, start: c.start, end: c.end }),
+    });
+    const data = await res.json();
+    if (!res.ok) { alert('Ошибка: ' + (data.detail || 'не удалось')); return; }
+    sessionStorage.setItem('last_booking', JSON.stringify({
+      number: data.booking_number,
+      space_name: c.space_name,
+      location: c.location,
+      start: c.start,
+      end: c.end,
+      total: data.total,
+    }));
+    sessionStorage.removeItem('cart');
+    window.location = '/booking/success';
+  };
+}
+
+function clearCart() {
+  sessionStorage.removeItem('cart');
+  location.reload();
+}
+
+// SUCCESS 
+function initSuccess() {
+  const raw = sessionStorage.getItem('last_booking');
+  const box = document.getElementById('success-content');
+  if (!raw) { box.innerHTML = '<p>Нет данных о брони.</p>'; return; }
+  const b = JSON.parse(raw);
+  box.innerHTML = `
+    <div class="booking-row"><b>Бронь № ${b.number}</b><span class="status-pill confirmed">Подтверждена</span></div>
+    <div class="booking-row">${b.space_name} · ${b.location}</div>
+    <div class="booking-row">${new Date(b.start).toLocaleString('ru-RU')} — ${new Date(b.end).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'})}</div>
+    <div class="booking-row"><b>К оплате</b><b>${b.total} ₽</b></div>`;
+}
+
+// MY BOOKINGS 
+async function initMyBookings() {
+  const res = await fetch('/api/me/bookings');
+  const data = await res.json();
+  const tbody = document.getElementById('bookings-tbody');
+  if (!data.bookings.length) {
+    tbody.innerHTML = '<tr><td colspan="6">Броней пока нет</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.bookings.map(b => {
+    const pillClass =
+      b.status === 'Подтверждена' ? 'confirmed' :
+      b.status === 'Ожидает подтверждения' ? 'waiting' :
+      b.status === 'Отменена' ? 'cancelled' : 'done';
+    const action = b.active
+      ? `<button onclick="cancelBooking(${b.id})">Отменить</button>`
+      : `<button>Подробнее</button>`;
+    return `<tr>
+      <td><b>${b.number}</b></td>
+      <td>${b.space}</td>
+      <td>${b.start} — ${b.end}</td>
+      <td>${b.total} ₽</td>
+      <td><span class="status-pill ${pillClass}">${b.status}</span></td>
+      <td>${action}</td>
+    </tr>`;
+  }).join('');
 }

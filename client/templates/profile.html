@@ -10,16 +10,23 @@
     <a href="/catalog" class="logo">CoworkHub</a>
     <nav>
       <a href="/catalog">Каталог</a>
-      <a href="/profile">Мои брони</a>
-      <a href="/logout">Выйти</a>
+      <a href="/my-bookings">Мои брони</a>
+      {% if user %}
+        <span class="badge">{{ user.role.role_name if user.role else 'клиент' }}</span>
+        <a href="/cart" class="cart-link">🛒</a>
+        <a href="/profile" class="user-link">{{ user.full_name }}</a>
+        <a href="/logout" class="logout">⏻</a>
+      {% endif %}
     </nav>
   </header>
 
   <main class="container profile-layout">
-    <aside class="sidebar">
+    <aside class="lk-sidebar">
+      <div class="lk-title">Личный кабинет</div>
       <a class="active" href="/profile">Профиль</a>
-      <a href="#bookings">Мои бронирования</a>
+      <a href="/my-bookings">Мои бронирования</a>
       <a href="/catalog">Каталог</a>
+      <a href="/logout">Выйти</a>
     </aside>
 
     <section>

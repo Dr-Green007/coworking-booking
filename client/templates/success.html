@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Бронь оформлена — CoworkHub</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/catalog" class="logo">CoworkHub</a>
+    <nav>
+      <a href="/catalog">Каталог</a>
+      <a href="/my-bookings">Мои брони</a>
+      {% if user %}
+        <span class="badge">{{ user.role.role_name if user.role else 'клиент' }}</span>
+        <a href="/cart" class="cart-link">🛒</a>
+        <a href="/profile" class="user-link">{{ user.full_name }}</a>
+        <a href="/logout" class="logout">⏻</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="success-card">
+      <div class="success-icon">✓</div>
+      <h1>Бронь оформлена</h1>
+      <p style="color:var(--muted);margin-bottom:20px">Подтверждение отправлено на вашу почту.</p>
+
+      <div id="success-content"></div>
+
+      <div style="display:flex;gap:12px;margin-top:20px">
+        <a href="/my-bookings" class="btn-primary" style="flex:1">Мои бронирования</a>
+        <a href="/catalog" class="btn-secondary" style="flex:1">В каталог</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/js/app.js"></script>
+  <script>initSuccess();</script>
+</body>
+</html>

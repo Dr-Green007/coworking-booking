@@ -10,10 +10,11 @@
     <a href="/catalog" class="logo">CoworkHub</a>
     <nav>
       <a href="/catalog">Каталог</a>
+      <a href="/my-bookings">Мои брони</a>
       {% if user %}
-        <a href="/profile">Мои брони</a>
         <span class="badge">{{ user.role.role_name if user.role else 'клиент' }}</span>
-        <span>{{ user.full_name }}</span>
+        <a href="/cart" class="cart-link">🛒</a>
+        <a href="/profile" class="user-link">{{ user.full_name }}</a>
         <a href="/logout" class="logout">⏻</a>
       {% else %}
         <span class="badge">Гость</span>
@@ -22,28 +23,40 @@
     </nav>
   </header>
 
-  <main class="container">
-    <h1>Каталог помещений</h1>
+  <main class="container {% if user %}profile-layout{% endif %}">
+    {% if user %}
+    <aside class="lk-sidebar">
+      <div class="lk-title">Личный кабинет</div>
+      <a href="/profile">Профиль</a>
+      <a href="/my-bookings">Мои бронирования</a>
+      <a class="active" href="/catalog">Каталог</a>
+      <a href="/logout">Выйти</a>
+    </aside>
+    {% endif %}
 
-    <div class="filters">
-      <input type="text" id="search" placeholder="Поиск по названию или описанию...">
-      <select id="type">
-        <option value="">Все типы</option>
-        {% for t in types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
-      </select>
-      <select id="amenity">
-        <option value="">Любые удобства</option>
-        {% for a in amenities %}<option value="{{ a }}">{{ a }}</option>{% endfor %}
-      </select>
-      <select id="sort">
-        <option value="name">По названию</option>
-        <option value="price_asc">Сначала дешевле</option>
-        <option value="price_desc">Сначала дороже</option>
-        <option value="capacity">По вместимости</option>
-      </select>
-    </div>
+    <section>
+      <h1>Каталог помещений</h1>
 
-    <div id="cards" class="cards"></div>
+      <div class="filters">
+        <input type="text" id="search" placeholder="Поиск по названию или описанию...">
+        <select id="type">
+          <option value="">Все типы</option>
+          {% for t in types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+        </select>
+        <select id="amenity">
+          <option value="">Любые удобства</option>
+          {% for a in amenities %}<option value="{{ a }}">{{ a }}</option>{% endfor %}
+        </select>
+        <select id="sort">
+          <option value="name">По названию</option>
+          <option value="price_asc">Сначала дешевле</option>
+          <option value="price_desc">Сначала дороже</option>
+          <option value="capacity">По вместимости</option>
+        </select>
+      </div>
+
+      <div id="cards" class="cards"></div>
+    </section>
   </main>
 
   <script src="/static/js/app.js"></script>

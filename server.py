@@ -468,6 +468,81 @@ def api_admin_confirm(booking_id: int, user=Depends(current_user), db: Session =
     db.commit()
     return schemas.OkResponse(ok=True)
 
+# НОВЫЕ СТРАНИЦЫ (макеты) 
+
+@app.get("/space/{space_id}/book", response_class=HTMLResponse, tags=["pages"], summary="Выбор даты и времени")
+def space_book_page(space_id: int, request: Request, user=Depends(current_user), db: Session = Depends(get_db)):
+    if not user:
+        return RedirectResponse("/login")
+    space = db.get(Space, space_id)
+    if not space:
+        raise HTTPException(404, "Помещение не найдено")
+    return templates.TemplateResponse(request, "book.html", {"user": user, "space_id": space_id})
+
+
+@app.get("/cart", response_class=HTMLResponse, tags=["pages"], summary="Корзина бронирования")
+def cart_page(request: Request, user=Depends(current_user)):
+    if not user:
+        return RedirectResponse("/login")
+    return templates.TemplateResponse(request, "cart.html", {"user": user})
+
+
+@app.get("/booking/success", response_class=HTMLResponse, tags=["pages"], summary="Бронь оформлена")
+def booking_success_page(request: Request, user=Depends(current_user)):
+    if not user:
+        return RedirectResponse("/login")
+    return templates.TemplateResponse(request, "success.html", {"user": user})
+
+
+@app.get("/my-bookings", response_class=HTMLResponse, tags=["pages"], summary="Мои бронирования")
+def my_bookings_page(request: Request, user=Depends(current_user)):
+    if not user:
+        return RedirectResponse("/login")
+    return templates.TemplateResponse(request, "my_bookings.html", {"user": user})
+
+
+#СЛОТЫ НА ДАТУ 
+
+@app.get(
+    "/api/space/{space_id}/slots",
+    tags=["spaces"],
+    summary="Занятые слоты на дату",
+    description="Возвращает список занятых интервалов и рабочие часы (09:00–21:00) для выбранной даты.",
+)
+def api_space_slots(space_id: int, date: str, db: Session = Depends(get_db)):
+    from datetime import date as date_cls, time as time_cls
+    try:
+        d = date_cls.fromisoformat(date)
+    except ValueError:
+        raise HTTPException(400, "Неверный формат даты (YYYY-MM-DD)")
+    space = db.get(Space, space_id)
+    if not space:
+        raise HTTPException(404, "Помещение не найдено")
+
+    day_start = datetime.combine(d, time_cls(9, 0))
+    day_end = datetime.combine(d, time_cls(21, 0))
+    cancelled = db.query(BookingStatus).filter_by(status_name="Отменена").first()
+    bookings = db.query(Booking).filter(
+        Booking.space_id == space_id,
+        Booking.end_time >= day_start,
+        Booking.start_time <= day_end,
+    )
+    if cancelled:
+        bookings = bookings.filter(Booking.status_id != cancelled.status_id)
+
+    busy = [
+        {"start": b.start_time.isoformat(), "end": b.end_time.isoformat()}
+        for b in bookings.all()
+    ]
+    return {
+        "date": d.isoformat(),
+        "work_start": "09:00",
+        "work_end": "21:00",
+        "busy": busy,
+    }
+
+
+
 
 if __name__ == "__main__":
     import uvicorn
