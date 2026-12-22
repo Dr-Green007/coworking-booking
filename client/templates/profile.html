@@ -34,12 +34,14 @@
       <div class="card">
         <h2>Личные данные</h2>
         <div class="grid-2">
+          <div><label>Логин</label><input id="login" value="{{ user.login }}"></div>
           <div><label>ФИО</label><input id="full_name" value="{{ user.full_name }}"></div>
           <div><label>Компания</label><input id="company" value="{{ user.company_status or '' }}"></div>
           <div><label>Email</label><input id="email" value="{{ user.email }}"></div>
           <div><label>Телефон</label><input id="phone" value="{{ user.phone }}"></div>
         </div>
-        <button class="btn-primary">Сохранить изменения</button>
+        <button class="btn-primary" id="save-profile-btn">Сохранить изменения</button>
+        <p id="profile-result" style="margin-top:10px;font-size:13px"></p>
       </div>
 
       <div class="card" id="bookings">

@@ -165,6 +165,8 @@ async function initProfile() {
         </div>`).join('')
       : '<p>Отзывов пока нет.</p>';
   }
+  const saveBtn = document.getElementById('save-profile-btn');
+  if (saveBtn) saveBtn.onclick = saveProfile;
 }
 
 async function cancelBooking(id) {
@@ -307,6 +309,31 @@ async function initBookPage() {
 
   await renderCalendar();
   await loadSlots();
+}
+
+async function saveProfile() {
+  const payload = {
+    login: document.getElementById('login').value.trim(),
+    full_name: document.getElementById('full_name').value.trim(),
+    email: document.getElementById('email').value.trim(),
+    phone: document.getElementById('phone').value.trim(),
+    company: document.getElementById('company').value.trim(),
+  };
+  const res = await fetch('/api/me', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  const result = document.getElementById('profile-result');
+  if (res.ok) {
+    result.textContent = 'Сохранено';
+    result.style.color = 'var(--accent)';
+    document.querySelectorAll('.user-link').forEach(el => el.textContent = data.full_name);
+  } else {
+    result.textContent = 'Ошибка: ' + (data.detail || 'не удалось сохранить');
+    result.style.color = 'var(--error)';
+  }
 }
 
 // CART

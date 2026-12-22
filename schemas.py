@@ -105,12 +105,12 @@ class CancelResponse(BaseModel):
 # PROFILE 
 class UserProfile(BaseModel):
     user_id: int
+    login: str
     full_name: str
     email: str
     phone: str
     company: Optional[str] = None
     role: Optional[str] = None
-
 
 class MyReviewItem(BaseModel):
     id: int

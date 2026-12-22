@@ -23,17 +23,19 @@
     <details class="register-block">
       <summary>Регистрация</summary>
       <form method="post" action="/register">
-        <label>ФИО</label>
-        <input type="text" name="full_name" placeholder="Анна Смирнова" required>
-        <label>Email</label>
-        <input type="email" name="email" placeholder="anna@example.com" required>
-        <label>Пароль (минимум 8 символов)</label>
-        <input type="password" name="password" minlength="8" required>
-        <label>Телефон</label>
-        <input type="tel" name="phone" placeholder="+7 ___ ___-__-__" required>
-        <label>Компания</label>
-        <input type="text" name="company" placeholder="Необязательно">
-        <button type="submit" class="btn-primary">Зарегистрироваться</button>
+       <label>Логин</label>
+       <input type="text" name="login" placeholder="alex_dev" minlength="3" required>
+       <label>ФИО</label>
+       <input type="text" name="full_name" placeholder="Анна Смирнова" required>
+       <label>Email</label>
+       <input type="email" name="email" placeholder="anna@example.com" required>
+       <label>Пароль (минимум 8 символов)</label>
+       <input type="password" name="password" minlength="8" required>
+       <label>Телефон</label>
+       <input type="tel" name="phone" placeholder="+7 ___ ___-__-__" required>
+       <label>Компания</label>
+       <input type="text" name="company" placeholder="Необязательно">
+       <button type="submit" class="btn-primary">Зарегистрироваться</button>
       </form>
     </details>
   </div>

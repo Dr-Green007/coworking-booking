@@ -140,6 +140,7 @@ def login(
 @app.post("/register", tags=["auth"], summary="Регистрация")
 def register(
     request: Request,
+    login: str = Form(...),
     full_name: str = Form(...),
     email: str = Form(...),
     password: str = Form(...),
@@ -155,18 +156,26 @@ def register(
         return templates.TemplateResponse(
             request, "login.html", {"error": "Некорректный email"}, status_code=400
         )
-    if db.query(User).filter((User.email == email) | (User.login == email)).first():
+    if len(login) < 3:
         return templates.TemplateResponse(
-            request, "login.html", {"error": "Пользователь уже существует"}, status_code=400
+            request, "login.html", {"error": "Логин минимум 3 символа"}, status_code=400
         )
+    if db.query(User).filter(
+        (User.email == email) | (User.login == login)
+    ).first():
+        return templates.TemplateResponse(
+            request, "login.html", {"error": "Такой логин или email уже существует"}, status_code=400
+        )
+
     role = db.query(Role).filter_by(role_name="авторизованный клиент").first()
     if not role:
         role = Role(role_name="авторизованный клиент")
         db.add(role)
         db.flush()
+
     user = User(
         role_id=role.role_id,
-        login=email.split("@")[0] + str(datetime.now().timestamp())[-4:],
+        login=login,
         email=email,
         password_hash=bcrypt.hash(password),
         full_name=full_name,
@@ -175,8 +184,10 @@ def register(
     )
     db.add(user)
     db.flush()
+
     token = create_auth_token(db, user.user_id)
     db.commit()
+
     resp = RedirectResponse("/catalog", status_code=303)
     set_auth_cookie(resp, token)
     return resp
@@ -430,6 +441,51 @@ def api_me(user=Depends(current_user), db: Session = Depends(get_db)):
         raise HTTPException(401)
     return schemas.UserProfile(
         user_id=user.user_id,
+        login=user.login,
+        full_name=user.full_name,
+        email=user.email,
+        phone=user.phone,
+        company=user.company_status,
+        role=user.role.role_name if user.role else None,
+    )
+
+
+@app.put("/api/me", response_model=schemas.UserProfile, tags=["profile"], summary="Обновить профиль")
+def api_me_update(payload: dict, user=Depends(current_user), db: Session = Depends(get_db)):
+    if not user:
+        raise HTTPException(401)
+
+    new_login = (payload.get("login") or "").strip()
+    new_email = (payload.get("email") or "").strip()
+    new_full_name = (payload.get("full_name") or "").strip()
+    new_phone = (payload.get("phone") or "").strip()
+    new_company = (payload.get("company") or "").strip() or None
+
+    if new_login and len(new_login) < 3:
+        raise HTTPException(400, "Логин минимум 3 символа")
+    if new_email and ("@" not in new_email or "." not in new_email):
+        raise HTTPException(400, "Некорректный email")
+
+    if new_login and new_login != user.login:
+        if db.query(User).filter(User.login == new_login).first():
+            raise HTTPException(409, "Такой логин уже занят")
+        user.login = new_login
+
+    if new_email and new_email != user.email:
+        if db.query(User).filter(User.email == new_email).first():
+            raise HTTPException(409, "Такой email уже занят")
+        user.email = new_email
+
+    if new_full_name:
+        user.full_name = new_full_name
+    if new_phone:
+        user.phone = new_phone
+    user.company_status = new_company
+
+    db.commit()
+    return schemas.UserProfile(
+        user_id=user.user_id,
+        login=user.login,
         full_name=user.full_name,
         email=user.email,
         phone=user.phone,
@@ -464,7 +520,7 @@ def api_me_bookings(user=Depends(current_user), db: Session = Depends(get_db)):
         )
         for b in bookings
     ])
-
+    
 
 @app.get(
     "/api/me/reviews",
