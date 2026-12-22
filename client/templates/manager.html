@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Панель менеджера — CoworkHub</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/catalog" class="logo">CoworkHub</a>
+    <nav>
+      <a href="/manager" class="badge" style="text-decoration:none">{{ user.role.role_name if user.role else 'менеджер' }}</a>
+      <a href="/profile" class="user-link">{{ user.full_name }}</a>
+      <a href="/logout" class="logout">⏻</a>
+    </nav>
+  </header>
+
+  <main class="container profile-layout">
+    <aside class="lk-sidebar">
+      <div class="lk-title">Рабочая область</div>
+      <a class="active" href="/manager">Панель броней</a>
+      <a href="/catalog">Каталог</a>
+      <a href="/logout">Выйти</a>
+    </aside>
+
+    <section>
+      <h1>Панель броней</h1>
+      <div class="grid-3" id="mgr-stats"></div>
+      <div class="filters">
+        <select id="mgr-status">
+          <option value="">Все статусы</option>
+          <option value="Ожидает подтверждения">Ожидает подтверждения</option>
+          <option value="Подтверждена">Подтверждена</option>
+          <option value="Отменена">Отменена</option>
+          <option value="Завершена">Завершена</option>
+        </select>
+      </div>
+      <table class="bookings-table">
+        <thead><tr><th>Бронь / клиент</th><th>Место</th><th>Дата и время</th><th>Статус</th><th>Действия</th></tr></thead>
+        <tbody id="mgr-tbody"><tr><td colspan="5">Загрузка...</td></tr></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="/static/js/app.js"></script>
+  <script>initManager();</script>
+</body>
+</html>

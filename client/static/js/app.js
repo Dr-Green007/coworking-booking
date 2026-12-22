@@ -429,3 +429,185 @@ async function initMyBookings() {
     </tr>`;
   }).join('');
 }
+
+//  МЕНЕДЖЕР 
+async function initManager() {
+  const stats = document.getElementById('mgr-stats');
+  const sRes = await fetch('/api/manager/stats');
+  if (sRes.ok) {
+    const s = await sRes.json();
+    stats.innerHTML = `
+      <div class="card"><b>${s.today}</b><div class="meta">Брони на сегодня</div></div>
+      <div class="card"><b>${s.waiting}</b><div class="meta">Ожидают решения</div></div>
+      <div class="card"><b>${s.confirmed}</b><div class="meta">Подтверждены</div></div>`;
+  }
+
+  async function load() {
+    const status = document.getElementById('mgr-status').value;
+    const res = await fetch('/api/manager/bookings?status=' + encodeURIComponent(status));
+    const data = await res.json();
+    const tbody = document.getElementById('mgr-tbody');
+    tbody.innerHTML = data.bookings.length ? data.bookings.map(b => {
+      const pill = b.status === 'Подтверждена' ? 'confirmed'
+                : b.status === 'Отменена' ? 'cancelled'
+                : b.status === 'Завершена' ? 'done' : 'waiting';
+      const actions = b.status === 'Ожидает подтверждения'
+        ? `<button onclick="confirmBooking(${b.id})">Подтвердить</button>`
+        : `<button onclick="openBooking('${b.number}', '${b.client}', '${b.space}', '${b.start}', '${b.end}', ${b.total}, '${b.status}')">Открыть</button>`;
+      return `<tr>
+        <td><b>${b.number}</b> — ${b.client}</td>
+        <td>${b.space} · ${b.location}</td>
+        <td>${b.start} — ${b.end}</td>
+        <td><span class="status-pill ${pill}">${b.status}</span></td>
+        <td>${actions}</td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="5">Нет броней</td></tr>';
+  }
+
+  document.getElementById('mgr-status').addEventListener('input', load);
+  load();
+}
+
+async function confirmBooking(id) {
+  const res = await fetch('/api/admin/confirm/' + id, { method: 'POST' });
+  if (res.ok) location.reload();
+  else alert('Не удалось подтвердить');
+}
+
+//  АДМИН: ОБЗОР 
+async function initAdminOverview() {
+  const stats = document.getElementById('admin-stats');
+  const sRes = await fetch('/api/admin/stats');
+  if (sRes.ok) {
+    const s = await sRes.json();
+    stats.innerHTML = `
+      <div class="card"><b>${s.locations}</b><div class="meta">Локации</div></div>
+      <div class="card"><b>${s.spaces}</b><div class="meta">Рабочие места</div></div>
+      <div class="card"><b>${s.users}</b><div class="meta">Пользователи</div></div>`;
+  }
+
+  const uRes = await fetch('/api/admin/users');
+  const data = await uRes.json();
+  const tbody = document.getElementById('admin-team-tbody');
+  tbody.innerHTML = data.users
+    .filter(u => u.role === 'администратор' || u.role === 'менеджер')
+    .map(u => `<tr>
+      <td><b>${u.full_name}</b></td>
+      <td>${u.email}</td>
+      <td>${u.role}</td>
+      <td><span class="status-pill ${u.active ? 'confirmed' : 'cancelled'}">${u.active ? 'Активен' : 'Отключён'}</span></td>
+      <td><button onclick="adminUserMenu(${u.id}, '${u.role}')">Редактировать</button></td>
+    </tr>`).join('') || '<tr><td colspan="5">Нет сотрудников</td></tr>';
+}
+
+// АДМИН: ПОЛЬЗОВАТЕЛИ 
+async function initAdminUsers() {
+  const res = await fetch('/api/admin/users');
+  const data = await res.json();
+  const tbody = document.getElementById('admin-users-tbody');
+  tbody.innerHTML = data.users.map(u => `
+    <tr>
+      <td><b>${u.login}</b></td>
+      <td>${u.company || '—'}</td>
+      <td>${u.full_name}</td>
+      <td>${u.email}</td>
+      <td>${u.role}</td>
+      <td>${u.registered}</td>
+      <td><span class="status-pill ${u.active ? 'confirmed' : 'cancelled'}">${u.active ? 'Активен' : 'Отключён'}</span></td>
+      <td><button onclick="adminUserMenu(${u.id}, '${u.role}')">…</button></td>
+    </tr>`).join('');
+}
+
+async function adminUserMenu(id, role) {
+  const action = prompt(
+    'Действие:\n1 — Сменить роль\n2 — Активировать/отключить\n3 — Удалить',
+    '1'
+  );
+  if (action === '1') {
+    const newRole = prompt('Роль: администратор / менеджер / авторизованный клиент', role);
+    if (!newRole) return;
+    await fetch(`/api/admin/users/${id}/role`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: newRole }),
+    });
+    location.reload();
+  } else if (action === '2') {
+    await fetch(`/api/admin/users/${id}/toggle`, { method: 'POST' });
+    location.reload();
+  } else if (action === '3') {
+    if (!confirm('Удалить пользователя?')) return;
+    await fetch(`/api/admin/users/${id}`, { method: 'DELETE' });
+    location.reload();
+  }
+}
+
+//  АДМИН: МЕСТА 
+async function initAdminSpaces() {
+  const res = await fetch('/api/admin/spaces');
+  const data = await res.json();
+  const tbody = document.getElementById('admin-spaces-tbody');
+  tbody.innerHTML = data.spaces.map(s => `
+    <tr>
+      <td><b>${s.name}</b></td>
+      <td>${s.location}</td>
+      <td>${s.type}</td>
+      <td>${s.capacity} чел.</td>
+      <td>${s.tariff}</td>
+      <td><span class="status-pill confirmed">Активно</span></td>
+      <td><button onclick="adminSpaceMenu(${s.id})">…</button></td>
+    </tr>`).join('');
+
+  document.getElementById('add-space-btn').onclick = async () => {
+    const name = prompt('Название места');
+    if (!name) return;
+    const capacity = prompt('Вместимость', '1') || '1';
+    await fetch('/api/admin/spaces', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, capacity }),
+    });
+    location.reload();
+  };
+}
+
+async function adminSpaceMenu(id) {
+  const action = prompt('Действие для места:\n1 — Редактировать\n2 — Удалить', '1');
+  if (action === '1') {
+    const name = prompt('Новое название');
+    if (!name) return;
+    await fetch(`/api/admin/spaces/${id}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    });
+    location.reload();
+  } else if (action === '2') {
+    if (!confirm('Удалить место?')) return;
+    await fetch(`/api/admin/spaces/${id}`, { method: 'DELETE' });
+    location.reload();
+  }
+}
+
+// АДМИН: БРОНИ 
+async function initAdminBookings() {
+  const res = await fetch('/api/admin/bookings');
+  const data = await res.json();
+  const tbody = document.getElementById('admin-bookings-tbody');
+  tbody.innerHTML = data.bookings.map(b => {
+    const pill = b.status === 'Подтверждена' ? 'confirmed'
+              : b.status === 'Отменена' ? 'cancelled'
+              : b.status === 'Завершена' ? 'done' : 'waiting';
+    return `<tr>
+      <td><b>${b.number}</b></td>
+      <td>${b.manager || '—'}</td>
+      <td>${b.client}</td>
+      <td>${b.space} · ${b.location}</td>
+      <td>${b.start} — ${b.end}</td>
+      <td>${b.total} ₽</td>
+      <td><span class="status-pill ${pill}">${b.status}</span></td>
+      <td><button onclick="cancelBooking(${b.id})">Отменить</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function openBooking(number, client, space, start, end, total, status) {
+  alert(`Бронь ${number}\nКлиент: ${client}\nМесто: ${space}\nВремя: ${start} — ${end}\nСумма: ${total} ₽\nСтатус: ${status}`);
+}

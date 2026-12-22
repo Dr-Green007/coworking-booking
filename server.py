@@ -130,9 +130,19 @@ def login(
         return templates.TemplateResponse(
             request, "login.html", {"error": "Неверный логин или пароль"}, status_code=400
         )
+
     token = create_auth_token(db, user.user_id)
     db.commit()
-    resp = RedirectResponse("/catalog", status_code=303)
+
+    role_name = user.role.role_name if user.role else None
+    if role_name == "администратор":
+        target = "/admin"
+    elif role_name == "менеджер":
+        target = "/manager"
+    else:
+        target = "/catalog"
+
+    resp = RedirectResponse(target, status_code=303)
     set_auth_cookie(resp, token)
     return resp
 
@@ -544,38 +554,255 @@ def api_me_reviews(user=Depends(current_user), db: Session = Depends(get_db)):
     ])
 
 
-# АДМИН / МЕНЕДЖЕР
 
-@app.get("/admin", response_class=HTMLResponse, tags=["pages"], summary="Админ-панель")
-def admin_page(user=Depends(current_user)):
-    if not user or not user.role or user.role.role_name not in ("администратор", "менеджер"):
-        raise HTTPException(403)
-    return HTMLResponse("<h1>Админ-панель (TODO)</h1>")
+# МЕНЕДЖЕР / АДМИНИСТРАТОР (СТРАНИЦЫ)
+
+def require_role(user, roles=("администратор", "менеджер")):
+    if not user or not user.role or user.role.role_name not in roles:
+        raise HTTPException(403, "Недостаточно прав")
 
 
-@app.get(
-    "/api/admin/bookings",
-    response_model=schemas.AdminBookingListResponse,
-    tags=["admin"],
-    summary="Все бронирования (менеджер/админ)",
-)
-def api_admin_bookings(user=Depends(current_user), db: Session = Depends(get_db)):
-    if not user or not user.role or user.role.role_name not in ("администратор", "менеджер"):
-        raise HTTPException(403)
-    bookings = db.query(Booking).order_by(Booking.start_time.desc()).all()
-    return schemas.AdminBookingListResponse(bookings=[
-        schemas.AdminBookingItem(
-            id=b.booking_id,
-            number=b.booking_number,
-            client=db.get(User, b.client_id).full_name if db.get(User, b.client_id) else "",
-            space=db.get(Space, b.space_id).space_name if db.get(Space, b.space_id) else "",
-            start=b.start_time.strftime("%d.%m.%Y %H:%M"),
-            end=b.end_time.strftime("%d.%m.%Y %H:%M"),
-            total=float(b.total_price),
-            status=db.get(BookingStatus, b.status_id).status_name if db.get(BookingStatus, b.status_id) else "",
-        )
-        for b in bookings
-    ])
+@app.get("/manager", response_class=HTMLResponse, tags=["pages"], summary="Панель менеджера")
+def manager_page(request: Request, user=Depends(current_user)):
+    if not user or not user.role or user.role.role_name not in ("менеджер", "администратор"):
+        return RedirectResponse("/login")
+    return templates.TemplateResponse(request, "manager.html", {"user": user})
+
+
+@app.get("/admin", response_class=HTMLResponse, tags=["pages"], summary="Админ-панель (обзор)")
+def admin_page(request: Request, user=Depends(current_user)):
+    require_role(user, ("администратор",))
+    return templates.TemplateResponse(request, "admin_overview.html", {"user": user})
+
+
+@app.get("/admin/users", response_class=HTMLResponse, tags=["pages"], summary="Админ: пользователи")
+def admin_users_page(request: Request, user=Depends(current_user)):
+    require_role(user, ("администратор",))
+    return templates.TemplateResponse(request, "admin_users.html", {"user": user})
+
+
+@app.get("/admin/spaces", response_class=HTMLResponse, tags=["pages"], summary="Админ: локации и места")
+def admin_spaces_page(request: Request, user=Depends(current_user)):
+    require_role(user, ("администратор",))
+    return templates.TemplateResponse(request, "admin_spaces.html", {"user": user})
+
+
+@app.get("/admin/bookings", response_class=HTMLResponse, tags=["pages"], summary="Админ: бронирования")
+def admin_bookings_page(request: Request, user=Depends(current_user)):
+    require_role(user, ("администратор",))
+    return templates.TemplateResponse(request, "admin_bookings.html", {"user": user})
+
+
+#API: МЕНЕДЖЕР
+
+@app.get("/api/manager/stats", tags=["admin"], summary="Счётчики для панели менеджера")
+def api_manager_stats(user=Depends(current_user), db: Session = Depends(get_db)):
+    require_role(user)
+    today = datetime.now().date()
+    bookings = db.query(Booking).all()
+    today_count = sum(1 for b in bookings if b.start_time.date() == today)
+    waiting = sum(1 for b in bookings if b.status and b.status.status_name == "Ожидает подтверждения")
+    confirmed = sum(1 for b in bookings if b.status and b.status.status_name == "Подтверждена")
+    return {"today": today_count, "waiting": waiting, "confirmed": confirmed}
+
+
+@app.get("/api/manager/bookings", tags=["admin"], summary="Брони для менеджера")
+def api_manager_bookings(status: str = "", location: str = "", date: str = "",
+                         user=Depends(current_user), db: Session = Depends(get_db)):
+    require_role(user)
+    q = db.query(Booking)
+    if status:
+        s = db.query(BookingStatus).filter_by(status_name=status).first()
+        if s:
+            q = q.filter(Booking.status_id == s.status_id)
+    if location:
+        q = q.join(Space).join(Location).filter(Location.location_name == location)
+    if date:
+        from datetime import date as d_cls
+        try:
+            d = d_cls.fromisoformat(date)
+            start = datetime.combine(d, datetime.min.time())
+            end = start + timedelta(days=1)
+            q = q.filter(Booking.start_time >= start, Booking.start_time < end)
+        except ValueError:
+            pass
+    out = []
+    for b in q.order_by(Booking.start_time.desc()).all():
+        client = db.get(User, b.client_id)
+        space = db.get(Space, b.space_id)
+        loc = db.get(Location, space.location_id) if space else None
+        out.append({
+            "id": b.booking_id,
+            "number": b.booking_number,
+            "client": client.full_name if client else "",
+            "space": space.space_name if space else "",
+            "location": loc.location_name if loc else "",
+            "start": b.start_time.strftime("%d.%m.%Y %H:%M"),
+            "end": b.end_time.strftime("%H:%M"),
+            "total": float(b.total_price),
+            "status": b.status.status_name if b.status else "",
+        })
+    return {"bookings": out}
+
+
+#API: АДМИН
+
+@app.get("/api/admin/stats", tags=["admin"], summary="Счётчики для обзора админа")
+def api_admin_stats(user=Depends(current_user), db: Session = Depends(get_db)):
+    require_role(user, ("администратор",))
+    return {
+        "locations": db.query(Location).count(),
+        "spaces": db.query(Space).count(),
+        "users": db.query(User).count(),
+    }
+
+
+@app.get("/api/admin/users", tags=["admin"], summary="Список пользователей")
+def api_admin_users(user=Depends(current_user), db: Session = Depends(get_db)):
+    require_role(user, ("администратор",))
+    users = db.query(User).all()
+    return {"users": [
+        {
+            "id": u.user_id,
+            "login": u.login,
+            "full_name": u.full_name,
+            "email": u.email,
+            "company": u.company_status or "",
+            "role": u.role.role_name if u.role else "",
+            "registered": u.registered_at.strftime("%d.%m.%Y") if u.registered_at else "",
+            "active": bool(getattr(u, "is_active", True)),
+        } for u in users
+    ]}
+
+
+@app.post("/api/admin/users/{user_id}/role", tags=["admin"], summary="Сменить роль пользователя")
+def api_admin_set_role(user_id: int, payload: dict, user=Depends(current_user), db: Session = Depends(get_db)):
+    require_role(user, ("администратор",))
+    u = db.get(User, user_id)
+    if not u:
+        raise HTTPException(404)
+    role_name = (payload.get("role") or "").strip()
+    role = db.query(Role).filter_by(role_name=role_name).first()
+    if not role:
+        raise HTTPException(400, "Роль не найдена")
+    u.role_id = role.role_id
+    db.commit()
+    return {"ok": True}
+
+
+@app.post("/api/admin/users/{user_id}/toggle", tags=["admin"], summary="Активировать/деактивировать")
+def api_admin_toggle_user(user_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
+    require_role(user, ("администратор",))
+    u = db.get(User, user_id)
+    if not u:
+        raise HTTPException(404)
+    u.is_active = not bool(getattr(u, "is_active", True))
+    db.commit()
+    return {"ok": True, "active": u.is_active}
+
+
+@app.delete("/api/admin/users/{user_id}", tags=["admin"], summary="Удалить пользователя")
+def api_admin_delete_user(user_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
+    require_role(user, ("администратор",))
+    if user_id == user.user_id:
+        raise HTTPException(400, "Нельзя удалить себя")
+    u = db.get(User, user_id)
+    if not u:
+        raise HTTPException(404)
+    db.delete(u)
+    db.commit()
+    return {"ok": True}
+
+
+@app.get("/api/admin/spaces", tags=["admin"], summary="Список мест для админа")
+def api_admin_spaces(user=Depends(current_user), db: Session = Depends(get_db)):
+    require_role(user, ("администратор",))
+    spaces = db.query(Space).all()
+    return {"spaces": [
+        {
+            "id": s.space_id,
+            "name": s.space_name,
+            "location": s.location.location_name if s.location else "",
+            "type": s.space_type.type_name if s.space_type else "",
+            "capacity": s.capacity,
+            "tariff": f"{float(s.tariff.rate)} ₽ / {s.tariff.billing_name}" if s.tariff else "",
+            "active": True,
+        } for s in spaces
+    ]}
+
+
+@app.post("/api/admin/spaces", tags=["admin"], summary="Создать место")
+def api_admin_create_space(payload: dict, user=Depends(current_user), db: Session = Depends(get_db)):
+    require_role(user, ("администратор",))
+    name = (payload.get("name") or "").strip()
+    if not name:
+        raise HTTPException(400, "Название обязательно")
+    loc = db.query(Location).first()
+    st = db.query(SpaceType).first()
+    tr = db.query(Tariff).first()
+    if not (loc and st and tr):
+        raise HTTPException(500, "Нет справочных данных")
+    space = Space(
+        space_name=name,
+        location_id=loc.location_id,
+        space_type_id=st.space_type_id,
+        tariff_id=tr.tariff_id,
+        floor_zone=payload.get("floor_zone") or "—",
+        capacity=int(payload.get("capacity") or 1),
+        description=payload.get("description") or "",
+        photo_url=payload.get("photo_url") or "",
+    )
+    db.add(space)
+    db.commit()
+    return {"ok": True, "id": space.space_id}
+
+
+@app.put("/api/admin/spaces/{space_id}", tags=["admin"], summary="Редактировать место")
+def api_admin_update_space(space_id: int, payload: dict, user=Depends(current_user), db: Session = Depends(get_db)):
+    require_role(user, ("администратор",))
+    s = db.get(Space, space_id)
+    if not s:
+        raise HTTPException(404)
+    if payload.get("name"): s.space_name = payload["name"].strip()
+    if payload.get("capacity"): s.capacity = int(payload["capacity"])
+    if payload.get("floor_zone"): s.floor_zone = payload["floor_zone"]
+    if payload.get("description") is not None: s.description = payload["description"]
+    db.commit()
+    return {"ok": True}
+
+
+@app.delete("/api/admin/spaces/{space_id}", tags=["admin"], summary="Удалить место")
+def api_admin_delete_space(space_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
+    require_role(user, ("администратор",))
+    s = db.get(Space, space_id)
+    if not s:
+        raise HTTPException(404)
+    db.delete(s)
+    db.commit()
+    return {"ok": True}
+
+
+@app.get("/api/admin/bookings", tags=["admin"], summary="Все брони для админа")
+def api_admin_bookings2(user=Depends(current_user), db: Session = Depends(get_db)):
+    require_role(user, ("администратор",))
+    out = []
+    for b in db.query(Booking).order_by(Booking.start_time.desc()).all():
+        client = db.get(User, b.client_id)
+        space = db.get(Space, b.space_id)
+        mgr = db.get(User, b.confirmed_by_id) if b.confirmed_by_id else None
+        out.append({
+            "id": b.booking_id,
+            "number": b.booking_number,
+            "manager": mgr.full_name if mgr else "",
+            "client": client.full_name if client else "",
+            "space": space.space_name if space else "",
+            "location": space.location.location_name if space and space.location else "",
+            "start": b.start_time.strftime("%d.%m.%Y %H:%M"),
+            "end": b.end_time.strftime("%H:%M"),
+            "total": float(b.total_price),
+            "status": b.status.status_name if b.status else "",
+        })
+    return {"bookings": out}
 
 
 @app.post(

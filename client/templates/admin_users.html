@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Пользователи — Админ — CoworkHub</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/catalog" class="logo">CoworkHub</a>
+    <nav>
+      <a href="/admin" class="badge" style="text-decoration:none">{{ user.role.role_name if user.role else 'администратор' }}</a>
+      <a href="/profile" class="user-link">{{ user.full_name }}</a>
+      <a href="/logout" class="logout">⏻</a>
+    </nav>
+  </header>
+
+  <main class="container profile-layout">
+    <aside class="lk-sidebar">
+      <div class="lk-title">Управление</div>
+      <a href="/admin">Обзор</a>
+      <a class="active" href="/admin/users">Пользователи</a>
+      <a href="/admin/spaces">Локации и места</a>
+      <a href="/admin/bookings">Бронирования</a>
+      <a href="/logout">Выйти</a>
+    </aside>
+
+    <section>
+      <h1>Пользователи</h1>
+      <table class="bookings-table">
+        <thead>
+          <tr>
+            <th>Логин</th><th>Компания</th><th>ФИО</th><th>Email</th>
+            <th>Роль</th><th>Дата регистрации</th><th>Статус</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="admin-users-tbody"><tr><td colspan="8">Загрузка...</td></tr></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="/static/js/app.js"></script>
+  <script>initAdminUsers();</script>
+</body>
+</html>

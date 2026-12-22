@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Локации и места — Админ — CoworkHub</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/catalog" class="logo">CoworkHub</a>
+    <nav>
+      <a href="/admin" class="badge" style="text-decoration:none">{{ user.role.role_name if user.role else 'администратор' }}</a>
+      <a href="/profile" class="user-link">{{ user.full_name }}</a>
+      <a href="/logout" class="logout">⏻</a>
+    </nav>
+  </header>
+
+  <main class="container profile-layout">
+    <aside class="lk-sidebar">
+      <div class="lk-title">Управление</div>
+      <a href="/admin">Обзор</a>
+      <a href="/admin/users">Пользователи</a>
+      <a class="active" href="/admin/spaces">Локации и места</a>
+      <a href="/admin/bookings">Бронирования</a>
+      <a href="/logout">Выйти</a>
+    </aside>
+
+    <section>
+      <h1>Локации и места</h1>
+      <button class="btn-primary" id="add-space-btn" style="max-width:240px">+ Добавить место</button>
+      <table class="bookings-table">
+        <thead>
+          <tr><th>Место</th><th>Локация</th><th>Тип</th><th>Вместимость</th><th>Тариф</th><th>Статус</th><th></th></tr>
+        </thead>
+        <tbody id="admin-spaces-tbody"><tr><td colspan="7">Загрузка...</td></tr></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="/static/js/app.js"></script>
+  <script>initAdminSpaces();</script>
+</body>
+</html>

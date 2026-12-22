@@ -312,3 +312,12 @@ h1 { margin-bottom: 18px; color: #0b2b4a; }
   text-decoration: none;
   font-size: 16px;
 }
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.grid-3 .card b { font-size: 28px; display: block; }
+.grid-3 .card .meta { color: var(--muted); font-size: 13px; }

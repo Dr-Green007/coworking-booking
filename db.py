@@ -25,6 +25,7 @@ class User(Base):
     registered_at = Column(DateTime,default=datetime.now)
     company_status = Column(Text,nullable=True)
     role = relationship("Role")
+    is_active = Column(Boolean, default=True, nullable=False)
 class Booking(Base):
     __tablename__ = "Booking"
     booking_id = Column(Integer,primary_key=True,autoincrement=True)

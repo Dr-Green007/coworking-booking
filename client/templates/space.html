@@ -12,7 +12,13 @@
       <a href="/catalog">Каталог</a>
       <a href="/my-bookings">Мои брони</a>
       {% if user %}
-        <span class="badge">{{ user.role.role_name if user.role else 'клиент' }}</span>
+        {% if user and user.role and user.role.role_name == 'администратор' %}
+         <a href="/admin" class="badge" style="text-decoration:none">{{ user.role.role_name }}</a>
+        {% elif user and user.role and user.role.role_name == 'менеджер' %}
+         <a href="/manager" class="badge" style="text-decoration:none">{{ user.role.role_name }}</a>
+        {% else %}
+         <span class="badge">{{ user.role.role_name if user.role else 'клиент' }}</span>
+        {% endif %}
         <a href="/cart" class="cart-link">🛒</a>
         <a href="/profile" class="user-link">{{ user.full_name }}</a>
         <a href="/logout" class="logout">⏻</a>
