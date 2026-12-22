@@ -2,3 +2,4 @@ __pycache__
 .venv
 *.docx
 coworking.db
+.pytest_cache

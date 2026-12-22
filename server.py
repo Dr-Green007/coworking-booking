@@ -21,6 +21,7 @@ from db import (
 )
 import schemas
 
+
 BASE_DIR = Path(__file__).parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "client" / "templates"))
 
@@ -30,7 +31,6 @@ app = FastAPI(
     version="1.0.0",
 )
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "client" / "static")), name="static")
-
 
 def get_db():
     with Session(engine) as db:
