@@ -3,7 +3,7 @@ import threading
 import time
 import uvicorn
 import webview
-
+from read_from_xlsx import importing
 
 HOST = "127.0.0.1"
 PORT = 8000
@@ -42,6 +42,7 @@ def start_server():
 
 if __name__ == "__main__":
     server = start_server()
+    importing()
     try:
         webview.create_window(
             "Бронирование Коворкинга",

@@ -126,15 +126,42 @@ def login(
     user = db.query(User).filter(
         (User.login == login) | (User.email == login)
     ).first()
-    if not user or not bcrypt.verify(password, user.password_hash):
+
+    # Пользователь не найден или заблокирован
+    if not user or not bool(user.is_active):
         return templates.TemplateResponse(
-            request, "login.html", {"error": "Неверный логин или пароль"}, status_code=400
+            request,
+            "login.html",
+            {"error": "Неверный логин или пароль"},
+            status_code=400
         )
 
+    # Проверяем пароль и корректность bcrypt-хэша
+    try:
+        password_valid = (
+            isinstance(user.password_hash, str)
+            and len(user.password_hash) == 60
+            and user.password_hash.startswith(("$2a$", "$2b$", "$2y$"))
+            and bcrypt.verify(password, user.password_hash)
+        )
+    except (ValueError, TypeError):
+        password_valid = False
+
+    if not password_valid:
+        return templates.TemplateResponse(
+            request,
+            "login.html",
+            {"error": "Неверный логин или пароль"},
+            status_code=400
+        )
+
+    # Создаём токен авторизации
     token = create_auth_token(db, user.user_id)
     db.commit()
 
+    # Определяем страницу в зависимости от роли
     role_name = user.role.role_name if user.role else None
+
     if role_name == "администратор":
         target = "/admin"
     elif role_name == "менеджер":
@@ -142,8 +169,10 @@ def login(
     else:
         target = "/catalog"
 
+    # Устанавливаем cookie
     resp = RedirectResponse(target, status_code=303)
     set_auth_cookie(resp, token)
+
     return resp
 
 

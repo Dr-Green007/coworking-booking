@@ -110,6 +110,17 @@ class AuthToken(Base):
     expires_at = Column(DateTime,nullable=False)
 Base.metadata.create_all(bind=engine)
 
+with engine.begin() as connection:
+    user_columns = {
+        row[1]
+        for row in connection.exec_driver_sql('PRAGMA table_info("Users")')
+    }
+    if "is_active" not in user_columns:
+        connection.exec_driver_sql(
+            'ALTER TABLE "Users" '
+            'ADD COLUMN "is_active" BOOLEAN NOT NULL DEFAULT 1'
+        )
+
 with Session(autoflush=True,bind=engine) as db:
     for role_name in ("admin", "user"):
         role = db.query(Role).filter_by(role_name=role_name).first()

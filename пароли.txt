@@ -1,0 +1,6 @@
+админ:
+логин: admin_irina
+пароль: admin123
+менеджер:
+логин: dmitry_mgr/olga_mgr
+пароль: manager123
