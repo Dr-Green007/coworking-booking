@@ -289,7 +289,8 @@ async function initBookPage() {
     confirmBtn.onclick = () => {
       const start = new Date(selectedDate); start.setHours(first, 0, 0, 0);
       const end = new Date(selectedDate); end.setHours(last, 0, 0, 0);
-      sessionStorage.setItem('cart', JSON.stringify({
+      const cart = JSON.parse(sessionStorage.getItem('cart') || '[]');
+      cart.push({
         space_id: parseInt(spaceId),
         space_name: space.name,
         location: space.location,
@@ -299,7 +300,8 @@ async function initBookPage() {
         end: end.toISOString(),
         hours,
         total,
-      }));
+      });
+      sessionStorage.setItem('cart', JSON.stringify(cart));
       window.location = '/cart';
     };
   }
@@ -341,51 +343,72 @@ async function initCart() {
   const raw = sessionStorage.getItem('cart');
   const body = document.getElementById('cart-body');
   const totalEl = document.getElementById('cart-total');
+  const confirmBtn = document.getElementById('confirm-booking');
+
   if (!raw) {
     body.innerHTML = '<div class="card"><p>Корзина пуста.</p><a href="/catalog" class="btn-primary">В каталог</a></div>';
-    document.getElementById('confirm-booking').disabled = true;
+    confirmBtn.disabled = true;
     return;
   }
-  const c = JSON.parse(raw);
-  body.innerHTML = `
+  const cart = JSON.parse(raw);
+  if (!Array.isArray(cart) || !cart.length) {
+    body.innerHTML = '<div class="card"><p>Корзина пуста.</p><a href="/catalog" class="btn-primary">В каталог</a></div>';
+    confirmBtn.disabled = true;
+    return;
+  }
+
+  const grandTotal = cart.reduce((sum, c) => sum + c.total, 0);
+
+  body.innerHTML = cart.map((c, i) => `
     <div class="card">
       <div class="booking-row">
         <div>
           <b>${c.space_name}</b><br>
           <span class="meta">${c.location}</span>
         </div>
-        <button onclick="clearCart()">Удалить</button>
+        <button onclick="removeCartItem(${i})">Удалить</button>
       </div>
       <div class="booking-row">
         <div>${new Date(c.start).toLocaleString('ru-RU')} — ${new Date(c.end).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'})} · ${c.hours} ч</div>
         <div>${c.rate} ₽ / ч</div>
       </div>
-    </div>`;
-  totalEl.textContent = c.total + ' ₽';
+      <div class="booking-row"><b>Итого</b><b>${c.total} ₽</b></div>
+    </div>`).join('');
 
-  document.getElementById('confirm-booking').onclick = async () => {
-    const res = await fetch('/api/book', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ space_id: c.space_id, start: c.start, end: c.end }),
-    });
-    const data = await res.json();
-    if (!res.ok) { alert('Ошибка: ' + (data.detail || 'не удалось')); return; }
-    sessionStorage.setItem('last_booking', JSON.stringify({
-      number: data.booking_number,
-      space_name: c.space_name,
-      location: c.location,
-      start: c.start,
-      end: c.end,
-      total: data.total,
-    }));
+  totalEl.textContent = grandTotal + ' ₽';
+
+  confirmBtn.onclick = async () => {
+    const results = [];
+    for (const c of cart) {
+      const res = await fetch('/api/book', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ space_id: c.space_id, start: c.start, end: c.end }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert('Ошибка для ' + c.space_name + ': ' + (data.detail || 'не удалось'));
+        return;
+      }
+      results.push({
+        number: data.booking_number,
+        space_name: c.space_name,
+        location: c.location,
+        start: c.start,
+        end: c.end,
+        total: data.total,
+      });
+    }
+    sessionStorage.setItem('last_booking', JSON.stringify(results));
     sessionStorage.removeItem('cart');
     window.location = '/booking/success';
   };
 }
 
-function clearCart() {
-  sessionStorage.removeItem('cart');
+function removeCartItem(index) {
+  const cart = JSON.parse(sessionStorage.getItem('cart') || '[]');
+  cart.splice(index, 1);
+  sessionStorage.setItem('cart', JSON.stringify(cart));
   location.reload();
 }
 
@@ -394,12 +417,14 @@ function initSuccess() {
   const raw = sessionStorage.getItem('last_booking');
   const box = document.getElementById('success-content');
   if (!raw) { box.innerHTML = '<p>Нет данных о брони.</p>'; return; }
-  const b = JSON.parse(raw);
-  box.innerHTML = `
+  const list = JSON.parse(raw);
+  const arr = Array.isArray(list) ? list : [list];
+  box.innerHTML = arr.map(b => `
     <div class="booking-row"><b>Бронь № ${b.number}</b><span class="status-pill confirmed">Подтверждена</span></div>
     <div class="booking-row">${b.space_name} · ${b.location}</div>
     <div class="booking-row">${new Date(b.start).toLocaleString('ru-RU')} — ${new Date(b.end).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'})}</div>
-    <div class="booking-row"><b>К оплате</b><b>${b.total} ₽</b></div>`;
+    <div class="booking-row"><b>К оплате</b><b>${b.total} ₽</b></div>
+  `).join('<hr style="border:none;border-top:1px solid var(--border);margin:12px 0">');
 }
 
 // MY BOOKINGS 
@@ -418,7 +443,7 @@ async function initMyBookings() {
       b.status === 'Отменена' ? 'cancelled' : 'done';
     const action = b.active
       ? `<button onclick="cancelBooking(${b.id})">Отменить</button>`
-      : `<button>Подробнее</button>`;
+      : `<button onclick="openBooking('${b.number}', '', '${b.space}', '${b.start}', '${b.end}', ${b.total}, '${b.status}')">Подробнее</button>`;
     return `<tr>
       <td><b>${b.number}</b></td>
       <td>${b.space}</td>

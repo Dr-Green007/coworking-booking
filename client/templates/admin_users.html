@@ -11,7 +11,7 @@
     <nav>
       <a href="/admin" class="badge" style="text-decoration:none">{{ user.role.role_name if user.role else 'администратор' }}</a>
       <a href="/profile" class="user-link">{{ user.full_name }}</a>
-      <a href="/logout" class="logout">⏻</a>
+      <a href="/logout" class="logout" title="Выйти">Выйти</a>
     </nav>
   </header>
 
